@@ -233,7 +233,7 @@ def compute_storm(brand, comp, mentions, b_stats, b_health, pestle, porter):
         "Academic": {
             "icon": "🎓",
             "position": f"Peer-reviewed brand theory suggests a health score of {b_health}/100 places {brand} in the {'upper quartile of brand equity' if b_health>65 else 'middle tier requiring strategic repositioning'}.",
-            "evidence": f"Sentiment polarity of {b_stats['avg_score']} is {'above the 0.1 threshold associated with positive brand equity compounding' if b_stats['avg_score']>0.1 else 'below the threshold — consistent with brands experiencing erosion in Keller\\'s CBBE model'}.",
+            "evidence": f"Sentiment polarity of {b_stats['avg_score']} is {'above the 0.1 threshold associated with positive brand equity compounding' if b_stats['avg_score']>0.1 else 'below the threshold — consistent with brands experiencing erosion in the CBBE model'}.",
             "unique": f"The subjectivity score of {b_stats.get('subjectivity',0.5)} suggests coverage is {'opinion-driven — brand story is being shaped by influencers, not facts' if b_stats.get('subjectivity',0)>0.5 else 'fact-driven — brand narrative is anchored in hard evidence'}.",
         },
         "Skeptic": {
