@@ -1,7 +1,8 @@
 flask
-feedparser==6.0.8
-textblob
 requests
+textblob
 gunicorn
 fpdf2
 nltk
+beautifulsoup4
+lxml
