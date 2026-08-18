@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Brand Intelligence Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --blue:#1a237e; --blue2:#1565c0; --accent:#42a5f5;
+      --green:#2e7d32; --red:#c62828; --yellow:#f57f17;
+      --bg:#f0f4f8; --card:#fff; --border:#e3e8f0; --text:#263238; --muted:#607d8b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);}
+
+    /* Header */
+    header{background:linear-gradient(135deg,var(--blue),var(--blue2));padding:24px 40px;
+           display:flex;align-items:center;gap:16px;box-shadow:0 2px 12px rgba(0,0,0,.15);}
+    header h1{color:#fff;font-size:22px;font-weight:700;}
+    header p{color:#bbdefb;font-size:12px;margin-top:3px;}
+    .logo{font-size:30px;}
+    .version{background:rgba(255,255,255,.15);color:#e3f2fd;padding:3px 10px;
+             border-radius:12px;font-size:10px;font-weight:700;margin-left:8px;}
+
+    /* Container */
+    .container{max-width:1280px;margin:0 auto;padding:24px 20px;}
+
+    /* Search Card */
+    .search-card{background:var(--card);border-radius:16px;padding:26px 30px;
+                 box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:22px;}
+    .search-card h2{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:16px;}
+    .input-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+    .input-group{display:flex;flex-direction:column;gap:5px;flex:1;min-width:170px;}
+    .input-group label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+    .input-group input{padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;
+                       font-size:14px;outline:none;transition:border .2s;}
+    .input-group input:focus{border-color:var(--accent);}
+    .presets{margin-top:12px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+    .presets span{font-size:11px;color:var(--muted);font-weight:600;}
+    .preset-btn{padding:4px 11px;border-radius:16px;border:1.5px solid var(--border);
+                background:#f8faff;font-size:11px;cursor:pointer;color:var(--blue);transition:all .2s;}
+    .preset-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue);}
+    .btn-analyze{padding:12px 26px;background:linear-gradient(135deg,var(--blue),var(--blue2));
+                 color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;
+                 cursor:pointer;white-space:nowrap;transition:opacity .2s;}
+    .btn-analyze:hover{opacity:.88;}
+    .btn-analyze:disabled{opacity:.5;cursor:not-allowed;}
+
+    /* Loading */
+    #loading{display:none;text-align:center;padding:50px 20px;background:var(--card);
+             border-radius:16px;margin-bottom:22px;box-shadow:0 2px 16px rgba(0,0,0,.08);}
+    .spinner{width:42px;height:42px;border:4px solid var(--border);border-top-color:var(--blue2);
+             border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    #loading p{color:var(--muted);font-size:13px;}
+    .progress-dots span{display:inline-block;width:8px;height:8px;background:var(--blue2);
+                        border-radius:50%;margin:0 3px;animation:bounce 1.2s infinite;}
+    .progress-dots span:nth-child(2){animation-delay:.2s;}
+    .progress-dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes bounce{0%,80%,100%{transform:scale(0);}40%{transform:scale(1);}}
+
+    /* Results */
+    #results{display:none;}
+
+    /* Crisis Banner */
+    .crisis-banner{background:#ffebee;border:2px solid #f44336;border-radius:12px;
+                   padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;}
+    .crisis-banner span{font-size:22px;}
+    .crisis-banner p{font-size:13px;color:#b71c1c;font-weight:600;}
+
+    /* Exec Summary */
+    .exec-card{background:linear-gradient(135deg,#e8edf5,#f0f4f8);border-radius:14px;
+               padding:22px 26px;margin-bottom:22px;border-left:5px solid var(--blue2);}
+    .exec-card h3{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;
+                  letter-spacing:.5px;margin-bottom:10px;}
+    .exec-card p{font-size:13px;line-height:1.7;color:var(--text);}
+
+    /* Stats Row */
+    .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+               gap:12px;margin-bottom:20px;}
+    .stat-card{background:var(--card);border-radius:12px;padding:18px;
+               box-shadow:0 2px 10px rgba(0,0,0,.07);text-align:center;
+               border-top:4px solid var(--blue2);}
+    .stat-card.green{border-top-color:#4caf50;}
+    .stat-card.red{border-top-color:#f44336;}
+    .stat-card.yellow{border-top-color:#ff9800;}
+    .stat-card.purple{border-top-color:#7b1fa2;}
+    .stat-value{font-size:26px;font-weight:800;color:var(--blue);}
+    .stat-label{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;}
+    .stat-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+
+    /* Grid layouts */
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:20px;}
+    @media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+
+    /* Cards */
+    .card{background:var(--card);border-radius:14px;padding:20px 22px;
+          box-shadow:0 2px 10px rgba(0,0,0,.07);}
+    .card h3{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;
+             letter-spacing:.5px;border-left:3px solid var(--blue2);
+             padding-left:9px;margin-bottom:14px;}
+
+    /* Sentiment Bars */
+    .sent-bar{margin-bottom:9px;}
+    .sent-bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;}
+    .bar-track{background:#e0e0e0;border-radius:6px;height:10px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:6px;transition:width 1.2s ease;}
+    .bar-green{background:#4caf50;} .bar-red{background:#f44336;} .bar-yellow{background:#ff9800;}
+    .bar-blue{background:#42a5f5;} .bar-purple{background:#ab47bc;}
+
+    /* Health Score Ring */
+    .health-ring-wrap{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;}
+    .ring-item{text-align:center;}
+    .ring-label{font-size:12px;font-weight:700;color:var(--blue);margin-top:8px;}
+    .ring-sub{font-size:11px;color:var(--muted);}
+    canvas.ring{max-width:110px;}
+
+    /* Competitor comparison */
+    .vs-row{display:flex;gap:10px;margin-bottom:14px;}
+    .vs-pill{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:12px;font-weight:700;}
+    .pill-a{background:#e3f2fd;color:var(--blue);}
+    .pill-b{background:#fce4ec;color:#880e4f;}
+
+    /* Share of Voice */
+    .sov-bar{height:28px;border-radius:14px;overflow:hidden;display:flex;margin:8px 0;}
+    .sov-a{background:var(--blue2);display:flex;align-items:center;justify-content:center;
+           color:#fff;font-size:11px;font-weight:700;transition:width 1s;}
+    .sov-b{background:#e91e63;display:flex;align-items:center;justify-content:center;
+           color:#fff;font-size:11px;font-weight:700;transition:width 1s;}
+
+    /* Keywords */
+    .keyword-cloud{display:flex;flex-wrap:wrap;gap:7px;padding:6px 0;}
+    .kw-tag{padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;
+            background:#e8edf5;color:var(--blue);cursor:default;}
+    .kw-tag.large{font-size:14px;background:#c5cae9;}
+    .kw-tag.medium{font-size:12px;}
+    .kw-tag.small{font-size:10px;background:#f0f4f8;color:var(--muted);}
+
+    /* Emotion chart */
+    .emotion-row{display:flex;flex-direction:column;gap:7px;}
+    .emotion-item{display:flex;align-items:center;gap:10px;font-size:12px;}
+    .emotion-item span:first-child{width:70px;color:var(--muted);}
+    .emotion-bar{flex:1;background:#f0f4f8;border-radius:4px;height:8px;overflow:hidden;}
+    .emotion-fill{height:100%;border-radius:4px;}
+
+    /* Scorecard */
+    .scorecard{width:100%;border-collapse:collapse;font-size:12px;}
+    .scorecard th{background:var(--blue);color:#fff;padding:8px 12px;text-align:left;}
+    .scorecard td{padding:8px 12px;border-bottom:1px solid var(--border);}
+    .scorecard tr:nth-child(even) td{background:#f8faff;}
+    .winner-badge{background:#e8f5e9;color:var(--green);padding:2px 8px;
+                  border-radius:8px;font-size:10px;font-weight:700;}
+
+    /* Recommendations */
+    .rec-item{background:#f8faff;border-radius:8px;padding:10px 14px;
+              margin-bottom:8px;border-left:3px solid var(--accent);font-size:12.5px;line-height:1.6;}
+
+    /* Mentions */
+    .tabs{display:flex;gap:4px;margin-bottom:14px;background:#f0f4f8;
+          border-radius:10px;padding:4px;flex-wrap:wrap;}
+    .tab-btn{flex:1;min-width:80px;padding:7px;border:none;border-radius:7px;font-size:11px;
+             font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .2s;}
+    .tab-btn.active{background:var(--card);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+    .tab-content{display:none;}
+    .tab-content.active{display:block;}
+    .mention{border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+             margin-bottom:9px;transition:border .2s;}
+    .mention:hover{border-color:var(--accent);}
+    .mention-header{display:flex;align-items:flex-start;gap:10px;}
+    .mention-title{font-size:13px;font-weight:600;color:var(--blue);flex:1;line-height:1.4;}
+    .mention-title a{color:inherit;text-decoration:none;}
+    .mention-title a:hover{text-decoration:underline;}
+    .sent-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+    .badge-pos{background:#e8f5e9;color:var(--green);}
+    .badge-neg{background:#ffebee;color:var(--red);}
+    .badge-neu{background:#fff8e1;color:var(--yellow);}
+    .mention-meta{font-size:10px;color:var(--muted);margin-top:5px;}
+    .mention-summary{font-size:12px;color:#546e7a;margin-top:6px;line-height:1.5;}
+    .source-tag{display:inline-block;background:#e8edf5;color:#546e7a;
+                font-size:10px;padding:2px 7px;border-radius:6px;margin-right:5px;}
+    .impact-badge{display:inline-block;font-size:10px;font-weight:700;
+                  padding:2px 7px;border-radius:6px;}
+    .impact-high{background:#fff3e0;color:#e65100;}
+    .impact-med{background:#f3e5f5;color:#6a1b9a;}
+    .impact-low{background:#f0f4f8;color:var(--muted);}
+    .emotion-tag{display:inline-block;font-size:10px;padding:2px 7px;
+                 border-radius:6px;background:#e8f5e9;color:#1b5e20;margin-right:4px;}
+
+    /* Export */
+    .export-bar{background:var(--card);border-radius:14px;padding:16px 22px;
+                box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:20px;
+                display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+    .export-bar p{font-size:13px;color:var(--muted);}
+    .export-btns{display:flex;gap:8px;flex-wrap:wrap;}
+    .btn-export{padding:9px 18px;border-radius:9px;font-size:12px;font-weight:700;
+                cursor:pointer;transition:all .2s;border:1.5px solid;}
+    .btn-csv{background:#e8f5e9;color:var(--green);border-color:#a5d6a7;}
+    .btn-csv:hover{background:var(--green);color:#fff;}
+    .btn-pdf{background:#e3f2fd;color:var(--blue);border-color:#90caf9;}
+    .btn-pdf:hover{background:var(--blue);color:#fff;}
+
+    /* Empty */
+    .empty{text-align:center;padding:24px;color:var(--muted);font-size:12px;font-style:italic;}
+
+    /* Footer */
+    footer{text-align:center;padding:20px;font-size:10px;color:var(--muted);}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📡</div>
+  <div>
+    <h1>Brand Intelligence Monitor <span class="version">v2.0</span></h1>
+    <p>Deep Analysis · Sentiment · Emotions · Keywords · Competitor Benchmarking · PDF Reports</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Search -->
+  <div class="search-card">
+    <h2>🔍 Brand Intelligence Search</h2>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Brand Name *</label>
+        <input type="text" id="brandInput" placeholder="e.g. Zomato, Tata, Apple…"/>
+      </div>
+      <div class="input-group">
+        <label>Competitor (optional)</label>
+        <input type="text" id="compInput" placeholder="e.g. Swiggy, Mahindra, Samsung…"/>
+      </div>
+      <button class="btn-analyze" onclick="analyze()" id="analyzeBtn">🚀 Analyze</button>
+    </div>
+    <div class="presets">
+      <span>Quick:</span>
+      <button class="preset-btn" onclick="sp('Zomato','Swiggy')">Zomato vs Swiggy</button>
+      <button class="preset-btn" onclick="sp('Tata Motors','Mahindra')">Tata vs Mahindra</button>
+      <button class="preset-btn" onclick="sp('Apple','Samsung')">Apple vs Samsung</button>
+      <button class="preset-btn" onclick="sp('HDFC Bank','ICICI Bank')">HDFC vs ICICI</button>
+      <button class="preset-btn" onclick="sp('Reliance','Adani')">Reliance vs Adani</button>
+      <button class="preset-btn" onclick="sp('Flipkart','Amazon India')">Flipkart vs Amazon</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <p id="loadingText">Scanning news sources…</p>
+    <div class="progress-dots" style="margin-top:10px;">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <!-- Crisis Banners -->
+    <div id="crisisBanners"></div>
+
+    <!-- Executive Summary -->
+    <div class="exec-card">
+      <h3>📋 Executive Summary</h3>
+      <p id="execSummary"></p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Health Scores + SOV -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>🏆 Brand Health Score</h3>
+        <div class="health-ring-wrap" id="healthRings"></div>
+      </div>
+      <div class="card">
+        <h3>📣 Share of Voice</h3>
+        <div id="sovSection"></div>
+      </div>
+    </div>
+
+    <!-- Sentiment + Donut -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>📊 Sentiment Breakdown</h3>
+        <div id="sentBars"></div>
+      </div>
+      <div class="card">
+        <h3>🥧 Sentiment Distribution</h3>
+        <canvas id="sentChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Competitor Comparison -->
+    <div class="card" id="compCard" style="margin-bottom:20px;display:none;">
+      <h3>🆚 Head-to-Head Scorecard</h3>
+      <div class="vs-row" id="vsRow"></div>
+      <table class="scorecard" id="scorecardTable"></table>
+      <div style="margin-top:16px;">
+        <canvas id="compChart" height="130"></canvas>
+      </div>
+    </div>
+
+    <!-- Emotion + Keywords -->
+    <div class="grid-2">
+      <div class="card">
+        <h3>🧠 Emotion Analysis</h3>
+        <div id="emotionSection"></div>
+      </div>
+      <div class="card">
+        <h3>☁️ Keyword Cloud</h3>
+        <div class="keyword-cloud" id="keywordCloud"></div>
+      </div>
+    </div>
+
+    <!-- Source Breakdown -->
+    <div class="card" style="margin-bottom:20px;">
+      <h3>📡 Mention Sources</h3>
+      <canvas id="sourceChart" height="100"></canvas>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="grid-2" id="recsSection"></div>
+
+    <!-- Export -->
+    <div class="export-bar">
+      <p id="exportInfo">Download the full brand intelligence audit</p>
+      <div class="export-btns">
+        <button class="btn-export btn-csv" onclick="exportCSV()">⬇️ CSV Report</button>
+        <button class="btn-export btn-pdf" onclick="exportPDF()">📄 PDF Report</button>
+      </div>
+    </div>
+
+    <!-- Mentions Feed -->
+    <div class="card">
+      <h3>📰 Mentions Feed</h3>
+      <div class="tabs" id="mentionTabs"></div>
+      <div id="mentionContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>Brand Intelligence Monitor v2 · Built with Python + Flask + Chart.js · Pranav Krishnan · TAPMI Manipal</footer>
+
+<script>
+let currentData = null;
+let charts = {};
+
+function sp(b,c){ document.getElementById("brandInput").value=b; document.getElementById("compInput").value=c; }
+
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+async function analyze(){
+  const brand = document.getElementById("brandInput").value.trim();
+  const comp  = document.getElementById("compInput").value.trim();
+  if(!brand){ alert("Please enter a brand name!"); return; }
+
+  document.getElementById("results").style.display = "none";
+  document.getElementById("loading").style.display  = "block";
+  document.getElementById("analyzeBtn").disabled    = true;
+
+  const msgs = [
+    "Scanning Google News for mentions…",
+    "Fetching Bing News feeds…",
+    "Pulling Yahoo Finance data…",
+    "Running sentiment analysis…",
+    "Detecting emotions in headlines…",
+    "Extracting keywords…",
+    "Computing brand health scores…",
+    "Building competitor comparison…",
+    "Generating executive summary…",
+  ];
+  let mi=0;
+  const iv = setInterval(()=>{ document.getElementById("loadingText").textContent=msgs[mi++%msgs.length]; },1300);
+
+  try{
+    const res  = await fetch("/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brand,competitor:comp})});
+    const data = await res.json();
+    clearInterval(iv);
+    if(data.error){ alert(data.error); return; }
+    currentData = data;
+    renderAll(data);
+  } catch(e){
+    clearInterval(iv);
+    alert("Something went wrong. Please try again.");
+  } finally{
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("analyzeBtn").disabled   = false;
+  }
+}
+
+function renderAll(data){
+  const {audit, mentions, comp_mentions} = data;
+  const bs = audit.brand_stats;
+  const cs = audit.comp_stats;
+
+  // Crisis Banners
+  let crisisHtml = "";
+  if(audit.brand_crisis)
+    crisisHtml += `<div class="crisis-banner"><span>🚨</span><p>${audit.brand} CRISIS ALERT: ${audit.brand_sov}% negative coverage detected. Immediate PR action recommended.</p></div>`;
+  if(audit.comp_crisis && audit.competitor)
+    crisisHtml += `<div class="crisis-banner"><span>⚠️</span><p>${audit.competitor} showing crisis signals. High negative sentiment detected.</p></div>`;
+  document.getElementById("crisisBanners").innerHTML = crisisHtml;
+
+  // Exec Summary
+  document.getElementById("execSummary").innerHTML = audit.exec_summary;
+
+  // Stats Row
+  document.getElementById("statsRow").innerHTML = `
+    <div class="stat-card"><div class="stat-value">${bs.total}</div><div class="stat-label">Total Mentions</div><div class="stat-sub">${audit.brand}</div></div>
+    <div class="stat-card green"><div class="stat-value" style="color:#2e7d32">${bs.positive}</div><div class="stat-label">🟢 Positive</div><div class="stat-sub">${bs.pos_pct}%</div></div>
+    <div class="stat-card red"><div class="stat-value" style="color:#c62828">${bs.negative}</div><div class="stat-label">🔴 Negative</div><div class="stat-sub">${bs.neg_pct}%</div></div>
+    <div class="stat-card yellow"><div class="stat-value" style="color:#f57f17">${bs.neutral}</div><div class="stat-label">🟡 Neutral</div><div class="stat-sub">${bs.neu_pct}%</div></div>
+    <div class="stat-card purple"><div class="stat-value" style="color:#7b1fa2;font-size:18px">${audit.brand_health}</div><div class="stat-label">Health /100</div><div class="stat-sub">${bs.health}</div></div>
+    ${cs ? `<div class="stat-card purple"><div class="stat-value" style="color:#7b1fa2;font-size:18px">${audit.comp_health}</div><div class="stat-label">${audit.competitor} Health</div><div class="stat-sub">${cs.health}</div></div>` : ""}
+  `;
+
+  // Health Rings
+  const ringItems = [[audit.brand, audit.brand_health, "#1565c0"]];
+  if(audit.competitor && audit.comp_health != null) ringItems.push([audit.competitor, audit.comp_health, "#e91e63"]);
+  document.getElementById("healthRings").innerHTML = ringItems.map((r,i)=>`
+    <div class="ring-item">
+      <canvas class="ring" id="ring${i}" width="110" height="110"></canvas>
+      <div class="ring-label">${r[0]}</div>
+      <div class="ring-sub">${r[1]}/100</div>
+    </div>`).join("");
+  ringItems.forEach(([name,score,color],i)=>{
+    destroyChart(`ring${i}`);
+    charts[`ring${i}`] = new Chart(document.getElementById(`ring${i}`),{
+      type:"doughnut",
+      data:{labels:["Score","Remaining"],datasets:[{data:[score,100-score],backgroundColor:[color,"#e0e0e0"],borderWidth:0}]},
+      options:{cutout:"72%",plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{animateRotate:true}},
+      plugins:[{id:"centerText",beforeDraw(chart){
+        const {ctx,chartArea:{top,bottom,left,right}}=chart;
+        ctx.save();ctx.font="bold 20px Segoe UI";ctx.fillStyle=color;ctx.textAlign="center";
+        ctx.fillText(score,left+(right-left)/2,top+(bottom-top)/2+7);ctx.restore();
+      }}]
+    });
+  });
+
+  // Share of Voice
+  const sovHtml = audit.competitor ? `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+        <span style="color:var(--blue);font-weight:700;">${audit.brand}</span>
+        <span style="color:#e91e63;font-weight:700;">${audit.competitor}</span>
+      </div>
+      <div class="sov-bar">
+        <div class="sov-a" style="width:${audit.brand_sov}%">${audit.brand_sov}%</div>
+        <div class="sov-b" style="width:${audit.comp_sov}%">${audit.comp_sov}%</div>
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);">Share of Voice = mentions as % of combined total</p>
+    <p style="font-size:12px;font-weight:700;color:${audit.brand_sov>=audit.comp_sov?"var(--green)":"var(--red)"};margin-top:8px;">
+      ${audit.brand_sov>=audit.comp_sov ? "✅ "+audit.brand+" leads the conversation" : "⚠️ "+audit.competitor+" dominates the conversation"}
+    </p>` :
+    `<p style="font-size:13px;color:var(--muted);font-style:italic;">Add a competitor to see Share of Voice comparison.</p>`;
+  document.getElementById("sovSection").innerHTML = sovHtml;
+
+  // Sentiment Bars
+  const barsHtml = (stats, label) => `
+    <p style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;">${label}</p>
+    ${["Positive","Negative","Neutral"].map((s,i)=>{
+      const pcts=[stats.pos_pct,stats.neg_pct,stats.neu_pct];
+      const colors=["bar-green","bar-red","bar-yellow"];
+      const emojis=["🟢","🔴","🟡"];
+      return `<div class="sent-bar">
+        <div class="sent-bar-label"><span>${emojis[i]} ${s}</span><span>${pcts[i]}%</span></div>
+        <div class="bar-track"><div class="bar-fill ${colors[i]}" style="width:${pcts[i]}%"></div></div>
+      </div>`;
+    }).join("")}
+    <p style="font-size:10px;color:var(--muted);margin-top:8px;">Avg Score: ${stats.avg_score} | Subjectivity: ${stats.subjectivity}</p>`;
+  document.getElementById("sentBars").innerHTML =
+    barsHtml(bs, audit.brand) + (cs ? "<div style='margin-top:14px;'></div>" + barsHtml(cs, audit.competitor) : "");
+
+  // Donut Chart
+  destroyChart("sentChart");
+  const sentData = cs ?
+    {labels:[`${audit.brand} Pos`,`${audit.brand} Neg`,`${audit.brand} Neu`,`${audit.competitor} Pos`,`${audit.competitor} Neg`,`${audit.competitor} Neu`],
+     data:[bs.positive,bs.negative,bs.neutral,cs.positive,cs.negative,cs.neutral],
+     colors:["#4caf50","#f44336","#ff9800","#81c784","#e57373","#ffb74d"]} :
+    {labels:["Positive","Negative","Neutral"],data:[bs.positive,bs.negative,bs.neutral],colors:["#4caf50","#f44336","#ff9800"]};
+  charts["sentChart"] = new Chart(document.getElementById("sentChart"),{
+    type:"doughnut",
+    data:{labels:sentData.labels,datasets:[{data:sentData.data,backgroundColor:sentData.colors,borderWidth:2,borderColor:"#fff"}]},
+    options:{responsive:true,plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12}}},cutout:"55%"}
+  });
+
+  // Competitor Scorecard
+  if(audit.competitor && cs){
+    document.getElementById("compCard").style.display = "block";
+    document.getElementById("vsRow").innerHTML = `
+      <div class="vs-pill pill-a">${audit.brand}<br/><small>Health: ${audit.brand_health}/100</small></div>
+      <div style="display:flex;align-items:center;font-weight:900;color:var(--muted);">VS</div>
+      <div class="vs-pill pill-b">${audit.competitor}<br/><small>Health: ${audit.comp_health}/100</small></div>`;
+
+    const metrics = [
+      ["Total Mentions", bs.total, cs.total],
+      ["Positive %", bs.pos_pct+"%", cs.pos_pct+"%", bs.pos_pct>=cs.pos_pct?0:1],
+      ["Negative %", bs.neg_pct+"%", cs.neg_pct+"%", bs.neg_pct<=cs.neg_pct?0:1],
+      ["Avg Sentiment", bs.avg_score, cs.avg_score, bs.avg_score>=cs.avg_score?0:1],
+      ["Health Score", audit.brand_health+"/100", audit.comp_health+"/100", audit.brand_health>=audit.comp_health?0:1],
+      ["Share of Voice", audit.brand_sov+"%", audit.comp_sov+"%", audit.brand_sov>=audit.comp_sov?0:1],
+    ];
+    document.getElementById("scorecardTable").innerHTML =
+      `<tr><th>Metric</th><th>${audit.brand}</th><th>${audit.competitor}</th></tr>` +
+      metrics.map(([m,bv,cv,winner])=>`
+        <tr>
+          <td>${m}</td>
+          <td>${bv} ${winner===0?'<span class="winner-badge">✓ WIN</span>':''}</td>
+          <td>${cv} ${winner===1?'<span class="winner-badge">✓ WIN</span>':''}</td>
+        </tr>`).join("");
+
+    destroyChart("compChart");
+    charts["compChart"] = new Chart(document.getElementById("compChart"),{
+      type:"bar",
+      data:{
+        labels:["Positive","Negative","Neutral","Total Mentions"],
+        datasets:[
+          {label:audit.brand,data:[bs.positive,bs.negative,bs.neutral,bs.total],backgroundColor:"#42a5f5",borderRadius:6},
+          {label:audit.competitor,data:[cs.positive,cs.negative,cs.neutral,cs.total],backgroundColor:"#f48fb1",borderRadius:6}
+        ]
+      },
+      options:{responsive:true,plugins:{legend:{position:"top",labels:{font:{size:11}}}},
+               scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+    });
+  } else {
+    document.getElementById("compCard").style.display = "none";
+  }
+
+  // Emotion Analysis
+  const EMOTION_COLORS = {Trust:"#4caf50",Fear:"#f44336",Anger:"#e91e63",
+    Surprise:"#ff9800",Joy:"#8bc34a",Sadness:"#9e9e9e",Neutral:"#90a4ae"};
+  const renderEmotions = (emotions, label) => {
+    const total = Object.values(emotions).reduce((a,b)=>a+b,0) || 1;
+    return `<p style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;">${label}</p>` +
+      Object.entries(emotions).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([e,v])=>`
+        <div class="emotion-item">
+          <span>${e}</span>
+          <div class="emotion-bar"><div class="emotion-fill" style="width:${Math.round(v/total*100)}%;background:${EMOTION_COLORS[e]||'#90a4ae'};"></div></div>
+          <span style="font-size:11px;color:var(--muted);width:30px;text-align:right;">${v}</span>
+        </div>`).join("") || `<p class="empty">No emotions detected</p>`;
+  };
+  document.getElementById("emotionSection").innerHTML =
+    renderEmotions(audit.brand_emotions, audit.brand) +
+    (audit.competitor && Object.keys(audit.comp_emotions||{}).length ?
+      "<div style='margin-top:14px;'></div>" + renderEmotions(audit.comp_emotions, audit.competitor) : "");
+
+  // Keyword Cloud
+  const maxCount = audit.brand_keywords[0]?.[1] || 1;
+  document.getElementById("keywordCloud").innerHTML =
+    audit.brand_keywords.map(([kw,count])=>{
+      const size = count/maxCount > .7 ? "large" : count/maxCount > .4 ? "medium" : "small";
+      return `<span class="kw-tag ${size}">${kw} <small style="opacity:.6">${count}</small></span>`;
+    }).join("") || '<p class="empty">No keywords extracted</p>';
+
+  // Source Chart
+  destroyChart("sourceChart");
+  const allSources = {...(audit.brand_sources||{})};
+  if(audit.competitor){
+    Object.entries(audit.comp_sources||{}).forEach(([s,v])=>{ allSources[s]=(allSources[s]||0)+v; });
+  }
+  charts["sourceChart"] = new Chart(document.getElementById("sourceChart"),{
+    type:"bar",
+    data:{
+      labels:Object.keys(allSources),
+      datasets:[
+        {label:audit.brand,data:Object.keys(allSources).map(s=>audit.brand_sources?.[s]||0),backgroundColor:"#42a5f5",borderRadius:6},
+        ...(audit.competitor?[{label:audit.competitor,data:Object.keys(allSources).map(s=>audit.comp_sources?.[s]||0),backgroundColor:"#f48fb1",borderRadius:6}]:[])
+      ]
+    },
+    options:{responsive:true,plugins:{legend:{position:"top",labels:{font:{size:11}}}},
+             scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+
+  // Recommendations
+  const recsHtml = (brand, recs) => recs.length ? `
+    <div class="card">
+      <h3>💡 Recommendations — ${brand}</h3>
+      ${recs.map(r=>`<div class="rec-item">${r}</div>`).join("")}
+    </div>` : "";
+  document.getElementById("recsSection").innerHTML =
+    recsHtml(audit.brand, audit.brand_recs) +
+    (audit.competitor ? recsHtml(audit.competitor, audit.comp_recs) : "");
+
+  // Export info
+  document.getElementById("exportInfo").textContent =
+    `${mentions.length + (comp_mentions?.length||0)} total mentions · ${audit.brand}${audit.competitor?" vs "+audit.competitor:""} · ${audit.generated_at}`;
+
+  // Mentions Feed
+  const allMentions = mentions;
+  const tabs = [
+    {id:"all",     label:`All (${mentions.length})`,    data:mentions},
+    {id:"pos",     label:`🟢 Positive (${mentions.filter(m=>m.sentiment.label==="Positive").length})`, data:mentions.filter(m=>m.sentiment.label==="Positive")},
+    {id:"neg",     label:`🔴 Negative (${mentions.filter(m=>m.sentiment.label==="Negative").length})`, data:mentions.filter(m=>m.sentiment.label==="Negative")},
+    {id:"impact",  label:`⚡ Top Impact`, data:[...mentions].sort((a,b)=>b.impact_score-a.impact_score).slice(0,8)},
+  ];
+  if(audit.competitor && comp_mentions?.length)
+    tabs.push({id:"comp", label:`🆚 ${audit.competitor} (${comp_mentions.length})`, data:comp_mentions});
+
+  document.getElementById("mentionTabs").innerHTML = tabs.map((t,i)=>
+    `<button class="tab-btn ${i===0?"active":""}" onclick="switchTab('${t.id}')">${t.label}</button>`).join("");
+  document.getElementById("mentionContent").innerHTML = tabs.map(t=>
+    `<div class="tab-content ${t.id==="all"?"active":""}" id="tab-${t.id}">${renderMentions(t.data)}</div>`).join("");
+
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
+}
+
+function renderMentions(items){
+  if(!items?.length) return '<div class="empty">No mentions in this category.</div>';
+  return items.map(m=>{
+    const s=m.sentiment;
+    const bc=s.label==="Positive"?"badge-pos":s.label==="Negative"?"badge-neg":"badge-neu";
+    const imp=m.impact_score>=70?"impact-high":m.impact_score>=45?"impact-med":"impact-low";
+    return `<div class="mention">
+      <div class="mention-header">
+        <div class="mention-title"><a href="${m.url}" target="_blank">${m.title}</a></div>
+        <span class="sent-badge ${bc}">${s.emoji} ${s.label}</span>
+      </div>
+      <div class="mention-meta">
+        <span class="source-tag">${m.source}</span>
+        ${m.emotion?`<span class="emotion-tag">${m.emotion}</span>`:""}
+        <span class="impact-badge ${imp}">⚡ ${m.impact_score}/100</span>
+        ${m.published?`&nbsp;📅 ${m.published}`:""}
+      </div>
+      ${m.summary?`<div class="mention-summary">${m.summary}</div>`:""}
+    </div>`;
+  }).join("");
+}
+
+function switchTab(id){
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+  document.querySelector(`[onclick="switchTab('${id}')"]`).classList.add("active");
+  document.getElementById(`tab-${id}`).classList.add("active");
+}
+
+async function exportCSV(){
+  if(!currentData) return;
+  const res = await fetch("/export/csv",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({mentions:[...currentData.mentions,...(currentData.comp_mentions||[])],brand:currentData.audit.brand})});
+  const blob = await res.blob();
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`${currentData.audit.brand}_audit.csv`; a.click();
+}
+
+async function exportPDF(){
+  if(!currentData) return;
+  const btn = document.querySelector(".btn-pdf");
+  btn.textContent = "⏳ Generating…"; btn.disabled = true;
+  try{
+    const res = await fetch("/export/pdf",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(currentData)});
+    const blob = await res.blob();
+    const a = document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download=`${currentData.audit.brand}_brand_audit.pdf`; a.click();
+  } finally{ btn.textContent="📄 PDF Report"; btn.disabled=false; }
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  ["brandInput","compInput"].forEach(id=>{
+    document.getElementById(id).addEventListener("keydown",e=>{ if(e.key==="Enter") analyze(); });
+  });
+});
+</script>
+</body>
+</html>
